@@ -40,6 +40,10 @@ class CCTVError(Exception):
     pass
 
 
+class InvalidMediaError(CCTVError):
+    """A source or merged file contains video that FFmpeg cannot decode."""
+
+
 class Cancelled(CCTVError):
     pass
 
@@ -271,6 +275,23 @@ def probe_media(ffmpeg: str, source: str, *, timeout: int = 30) -> tuple[int, in
     return int(resolution.group(1)), int(resolution.group(2)), int(bitrate_match.group(1)) if bitrate_match else 0, duration
 
 
+def verify_video_decodes(
+    ffmpeg: str, source: str, *, start: float = 0, seconds: float = 3, timeout: int = 45,
+) -> None:
+    """Decode a short sample; metadata and duration alone can describe damaged video."""
+    command = [ffmpeg, "-hide_banner", "-nostdin", "-loglevel", "error", "-xerror", "-threads", "2"]
+    if start > 0:
+        command.extend(["-ss", str(start)])
+    command.extend(["-i", str(source), "-t", str(seconds), "-map", "0:v:0", "-an", "-f", "null", "-"])
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise InvalidMediaError(f"无法验证视频画面：{exc}") from exc
+    if result.returncode:
+        detail = next((line.strip() for line in result.stderr.splitlines() if line.strip()), "未知解码错误")
+        raise InvalidMediaError(f"视频画面存在解码错误：{detail[:160]}")
+
+
 def parse_video_data(data: dict, page_url: str, ffmpeg: str) -> VideoInfo:
     if data.get("ack") != "yes" or not isinstance(data.get("video"), dict):
         raise CCTVError("央视网未提供可下载的视频信息。")
@@ -282,17 +303,19 @@ def parse_video_data(data: dict, page_url: str, ffmpeg: str) -> VideoInfo:
     for key, urls, duration in complete_chapter_sets(data):
         try:
             width, height, bitrate, _ = probe_media(ffmpeg, urls[0])
+            verify_video_decodes(ffmpeg, urls[0])
         except CCTVError:
             continue
         variants.append(Variant(key, urls, width, height, bitrate, duration))
     for key, urls, duration in complete_hls_sets(data):
         try:
             width, height, bitrate, _ = probe_media(ffmpeg, urls[0])
+            verify_video_decodes(ffmpeg, urls[0])
         except CCTVError:
             continue
         variants.append(Variant(key, urls, width, height, bitrate, duration, "ts"))
     if not variants:
-        raise CCTVError("没有找到可访问、时长完整的公开 MP4 或未加密 HLS 视频源。")
+        raise CCTVError("没有找到可访问、时长完整且画面可解码的公开 MP4 或未加密 HLS 视频源。")
     variants.sort(key=lambda item: (min(item.width, item.height), max(item.width, item.height), item.bitrate_kbps), reverse=True)
     return VideoInfo(
         video_id=str(data.get("video_id") or data.get("id") or ""),
@@ -469,9 +492,16 @@ def download_video(
                 f"成品时长 {format_duration(actual_duration)} 与源时长 "
                 f"{format_duration(variant.duration)} 不符，已保留下载片段供检查。"
             )
+        for start in sorted({0.0, actual_duration / 2, max(0.0, actual_duration - 5)}):
+            verify_video_decodes(ffmpeg, str(working), start=start)
         os.replace(working, target)
         shutil.rmtree(parts_dir)
         return target
+    except InvalidMediaError:
+        if working.exists():
+            working.unlink()
+        shutil.rmtree(parts_dir)
+        raise
     except Exception:
         if working.exists():
             working.unlink()
