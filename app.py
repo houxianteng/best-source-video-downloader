@@ -100,7 +100,7 @@ class App:
             cookie_frame, textvariable=self.cookies_var,
             values=tuple(COOKIE_OPTIONS), state="readonly", width=25,
         ).pack(side="left")
-        ttk.Label(cookie_frame, text="仅在需要登录的网站使用；登录信息不会上传到本工具。", foreground="#555555").pack(
+        ttk.Label(cookie_frame, text="YouTube 提示登录时，请选已登录的浏览器。", foreground="#555555").pack(
             side="left", padx=(12, 0)
         )
 
