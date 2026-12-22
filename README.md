@@ -32,7 +32,7 @@ If YouTube reports “Sign in to confirm you're not a bot,” sign in to YouTube
 
 For yt-dlp sites, the format selector is `bv*+ba/b`: best available video plus best available audio, or the best combined source. There is no 720p, 1080p, 4K, duration, or file-size cap in this project. Downloads can resume from partial files. CCTV/CNTV pages are inspected separately; a variant is eligible only when its fragment durations cover the full programme.
 
-CCTV sources are sampled for video decode errors. If a completed file fails a decode sample, the app tries the next available source instead of reporting the damaged file as complete. Sampling cannot guarantee that every frame is intact.
+CCTV sources are sampled for video decode errors. If a completed file fails a decode sample, the app tries the next available HD source instead of reporting the damaged file as complete. CCTV mode stops when no decodable 720p or higher source exists. Sampling cannot guarantee that every frame is intact.
 
 No downloader can guarantee support for every website, force a site to reveal a higher-quality file, bypass DRM, or obtain a broadcaster's unpublished camera master. The app reports failures instead of claiming that an upscaled or preview file is the original. Use it for media you are permitted to save.
 
