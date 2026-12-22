@@ -6,9 +6,11 @@
 
 ## 安装与使用
 
-- **Mac：** 安装带 tkinter 的 Python 3.10 或更新版本，双击 `启动下载器.command`。首次启动会在本目录的 `.venv` 中安装 `requirements.txt`。另有可选的 Apple Silicon 压缩包，内含 yt-dlp 和 FFmpeg，可直接启动。
+- **Mac：** [下载 ZIP](https://github.com/houxianteng/best-source-video-downloader/archive/refs/heads/main.zip) 并解压；安装带 tkinter 的 Python 3.10 或更新版本，然后双击 `启动下载器.command`。首次启动需要联网，会在本目录的 `.venv` 中安装 `requirements.txt`。
 - **Windows：** 安装 Python 3.10 或更新版本并加入 PATH，双击 `启动下载器.bat`。
 - **Linux：** 安装 Python 3.10+、tkinter、FFmpeg，执行 `python3 -m venv .venv`、`.venv/bin/pip install -r requirements.txt`、`.venv/bin/python app.py`。
+
+如果 Mac 提示“Apple 无法验证‘启动下载器.command’是否包含恶意软件”，先点“完成”，然后打开“系统设置”→“隐私与安全性”，向下滚动找到这个文件并点“仍要打开”。再次出现提示时点“打开”，按要求输入 Mac 密码。请只在确认文件来自本仓库且未遭篡改时允许打开。参见 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。
 
 粘贴单个视频页面网址，点“解析最高画质”，选择保存文件夹，再点“下载最高画质”。下载播放列表时勾选“下载整个播放列表”；央视网请粘贴单视频页面，以使用专用高清解析。
 
