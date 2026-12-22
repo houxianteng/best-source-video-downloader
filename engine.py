@@ -59,6 +59,17 @@ def is_cctv_page(url: str) -> bool:
     return True
 
 
+def _cctv_hd_variants(info: cctv_source.VideoInfo) -> tuple[cctv_source.Variant, ...]:
+    variants = tuple(v for v in info.variants if min(v.width, v.height) >= 720)
+    if not variants:
+        best = info.variants[0].resolution
+        raise DownloadError(
+            f"该央视网视频没有可正常解码的高清源（至少 720p）；"
+            f"最高可用画质为 {best}。已停止，避免输出低画质文件。"
+        )
+    return variants
+
+
 def find_ffmpeg() -> str:
     bundled = Path(__file__).resolve().parent / "bin" / "ffmpeg"
     candidates = [os.environ.get("VIDEO_FFMPEG"), str(bundled), shutil.which("ffmpeg")]
@@ -110,7 +121,7 @@ def inspect(url: str, *, cookies_browser: str | None = None, ffmpeg: str | None 
             info = cctv_source.inspect_video(url, ffmpeg)
         except cctv_source.CCTVError as exc:
             raise DownloadError(str(exc)) from exc
-        best = info.variants[0]
+        best = _cctv_hd_variants(info)[0]
         return Inspection(
             backend="cctv",
             title=info.title,
@@ -202,7 +213,7 @@ def download(
             except cctv_source.CCTVError as exc:
                 raise DownloadError(str(exc)) from exc
         invalid_sources = []
-        for best in info.variants:
+        for best in _cctv_hd_variants(info):
             report("log", f"选择 {best.resolution}，{best.bitrate_kbps} kb/s，{len(best.urls)} 个片段。")
             try:
                 path = cctv_source.download_video(
