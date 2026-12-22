@@ -26,9 +26,13 @@ python3 download.py 'https://example.com/playlist' --playlist -o /path/to/videos
 
 Add `--cookies-browser chrome`, `safari`, `firefox`, or `edge` when the original site requires your own browser login. Cookies stay on your machine and are used only for requests to the video site.
 
+If YouTube reports “Sign in to confirm you're not a bot,” sign in to YouTube in your browser and confirm that the video plays there. Select the same browser under **本机浏览器登录信息** in the app, then inspect again. This uses [yt-dlp's browser cookie support](https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp). The app cannot complete a website's verification on your behalf.
+
 ## Quality and limitations
 
 For yt-dlp sites, the format selector is `bv*+ba/b`: best available video plus best available audio, or the best combined source. There is no 720p, 1080p, 4K, duration, or file-size cap in this project. Downloads can resume from partial files. CCTV/CNTV pages are inspected separately; a variant is eligible only when its fragment durations cover the full programme.
+
+CCTV sources are sampled for video decode errors. If a completed file fails a decode sample, the app tries the next available source instead of reporting the damaged file as complete. Sampling cannot guarantee that every frame is intact.
 
 No downloader can guarantee support for every website, force a site to reveal a higher-quality file, bypass DRM, or obtain a broadcaster's unpublished camera master. The app reports failures instead of claiming that an upscaled or preview file is the original. Use it for media you are permitted to save.
 
