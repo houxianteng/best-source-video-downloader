@@ -127,7 +127,7 @@ def inspect(url: str, *, cookies_browser: str | None = None, ffmpeg: str | None 
     except subprocess.TimeoutExpired as exc:
         raise DownloadError("读取页面超时。请检查网络或稍后重试。") from exc
     if result.returncode:
-        raise DownloadError(_last_error(result.stderr or result.stdout))
+        raise DownloadError(_last_error(result.stderr or result.stdout, cookies_browser))
     try:
         data = json.loads(result.stdout)
     except json.JSONDecodeError as exc:
@@ -157,7 +157,17 @@ def inspect(url: str, *, cookies_browser: str | None = None, ffmpeg: str | None 
     )
 
 
-def _last_error(output: str) -> str:
+def _last_error(output: str, cookies_browser: str | None = None) -> str:
+    if "sign in to confirm" in output.lower() and "not a bot" in output.lower():
+        if cookies_browser:
+            return (
+                "YouTube 仍要求登录验证。请确认已在所选浏览器登录 YouTube，"
+                "并能在该浏览器正常播放此视频，然后重新解析。网站验证无法由下载器绕过。"
+            )
+        return (
+            "YouTube 要求登录验证。请先在浏览器登录 YouTube，"
+            "再在下载器的“本机浏览器登录信息”中选择同一个浏览器，重新解析。"
+        )
     lines = [line.strip() for line in output.splitlines() if line.strip()]
     errors = [line for line in lines if "ERROR:" in line]
     return (errors[-1] if errors else (lines[-1] if lines else "下载器未返回错误详情。"))[-800:]
@@ -191,21 +201,27 @@ def download(
                 info = cctv_source.inspect_video(url, ffmpeg)
             except cctv_source.CCTVError as exc:
                 raise DownloadError(str(exc)) from exc
-        best = info.variants[0]
-        report("log", f"选择 {best.resolution}，{best.bitrate_kbps} kb/s，{len(best.urls)} 个片段。")
-        try:
-            path = cctv_source.download_video(
-                info, best, output_dir, ffmpeg, stop,
-                progress=lambda done, total, size: report(
-                    "progress", f"已完成 {done}/{total} 个片段，{size / 1048576:.1f} MiB"
-                ),
-            )
-        except cctv_source.Cancelled as exc:
-            raise DownloadCancelled(str(exc)) from exc
-        except cctv_source.CCTVError as exc:
-            raise DownloadError(str(exc)) from exc
-        report("saved", str(path))
-        return [path]
+        invalid_sources = []
+        for best in info.variants:
+            report("log", f"选择 {best.resolution}，{best.bitrate_kbps} kb/s，{len(best.urls)} 个片段。")
+            try:
+                path = cctv_source.download_video(
+                    info, best, output_dir, ffmpeg, stop,
+                    progress=lambda done, total, size: report(
+                        "progress", f"已完成 {done}/{total} 个片段，{size / 1048576:.1f} MiB"
+                    ),
+                )
+            except cctv_source.Cancelled as exc:
+                raise DownloadCancelled(str(exc)) from exc
+            except cctv_source.InvalidMediaError as exc:
+                invalid_sources.append(f"{best.resolution}：{exc}")
+                report("log", f"该画质源无法正常播放，尝试下一档：{exc}")
+                continue
+            except cctv_source.CCTVError as exc:
+                raise DownloadError(str(exc)) from exc
+            report("saved", str(path))
+            return [path]
+        raise DownloadError("所有公开画质源均无法正常解码：" + "；".join(invalid_sources))
 
     command = _yt_command(ffmpeg, cookies_browser)
     command.extend([
@@ -262,7 +278,7 @@ def download(
     if stop.is_set():
         raise DownloadCancelled("下载已停止，已完成的片段会保留以便下次续传。")
     if code:
-        raise DownloadError(_last_error("\n".join(tail)))
+        raise DownloadError(_last_error("\n".join(tail), cookies_browser))
     return saved
 
 
