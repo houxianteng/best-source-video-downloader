@@ -1,0 +1,10 @@
+.venv/
+vendor/
+bin/
+__pycache__/
+*.pyc
+*.part
+*.part-*
+*.zip
+.DS_Store
+downloads/
