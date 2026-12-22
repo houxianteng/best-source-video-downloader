@@ -8,9 +8,11 @@ The app uses [yt-dlp](https://github.com/yt-dlp/yt-dlp) for supported sites. CCT
 
 ## Install and run
 
-- **macOS:** Install Python 3.10+ with Tkinter, then double-click `启动下载器.command`. The first run installs the packages in `requirements.txt` into a local `.venv`. An optional Apple Silicon ZIP bundle can include yt-dlp and FFmpeg, so that bundle does not need this install step.
+- **macOS:** [Download the ZIP](https://github.com/houxianteng/best-source-video-downloader/archive/refs/heads/main.zip) and extract it. Install Python 3.10+ with Tkinter, then double-click `启动下载器.command`. The first run needs an internet connection to install the packages in `requirements.txt` into a local `.venv`.
 - **Windows:** Install Python 3.10+ with Tkinter and add Python to PATH, then double-click `启动下载器.bat`.
 - **Linux:** Install Python 3.10+, Tkinter, and FFmpeg. Run `python3 -m venv .venv`, `.venv/bin/pip install -r requirements.txt`, then `.venv/bin/python app.py`.
+
+If macOS says it cannot verify `启动下载器.command`, click **Done**, open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** for this file. Confirm **Open** when prompted. Do this only if you trust the downloaded file. See [Apple's instructions](https://support.apple.com/en-us/102445).
 
 Paste a single video page URL, click **解析最高画质** to check the selected source, choose a folder, and click **下载最高画质**. For playlists, enable **下载整个播放列表** and start the download. CCTV playlist URLs are not processed as playlists; paste individual CCTV video pages to use the higher-quality extractor.
 
